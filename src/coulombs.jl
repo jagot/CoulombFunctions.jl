@@ -258,6 +258,28 @@ end
 # * Interface
 
 """
+    as_unit_range(ℓ)
+
+Convert the vector of angular momenta `ℓ` to a `UnitRange`, as
+required by the recurrence relations, which compute the Coulomb
+functions for consecutive `ℓ`. Throws an `ArgumentError` if `ℓ` is not
+contiguous.
+"""
+as_unit_range(ℓ::UnitRange) = ℓ
+function as_unit_range(ℓ::AbstractVector)
+    isempty(ℓ) && throw(ArgumentError("ℓ must not be empty"))
+    r = UnitRange(first(ℓ), last(ℓ))
+    length(r) == length(ℓ) && all(r .== ℓ) ||
+        throw(ArgumentError("ℓ must be a contiguous range of angular momenta with unit step, got $(ℓ)"))
+    r
+end
+
+# Fallback for arbitrary (contiguous) vectors of ℓ, and arguments x
+# and η of different types.
+coulombs!(F, F′, G, G′, x::Number, η::Number, ℓ::AbstractVector; kwargs...) =
+    coulombs!(F, F′, G, G′, promote(x, η)..., as_unit_range(ℓ); kwargs...)
+
+"""
     coulombs!(F, F′, G, G′, x::AbstractVector, η, ℓ; kwargs...)
 
 Loop through all values of `x` and compute all Coulomb
@@ -267,7 +289,7 @@ functions, storing the results in the preallocated matrices `F`, `F′`,
 function coulombs!(F, F′, G, G′, x::AbstractVector, η::Number, ℓ::AbstractVector; kwargs...)
     size(F,1) == size(F′,1) == size(G,1) == size(G′,1) == length(x) &&
         size(F,2) == size(F′,2) == size(G,2) == size(G′,2) == length(ℓ) ||
-        throw(DimensionError("The dimension of the output arrays do not agree"))
+        throw(DimensionMismatch("The dimension of the output arrays do not agree"))
     for (i,x) in enumerate(x)
         coulombs!(view(F, i, :),
                   view(F′, i, :),
@@ -287,7 +309,7 @@ functions, storing the results in the preallocated matrices `F`, `F′`,
 function coulombs!(F, F′, G, G′, r::Number, Z::Number, k::AbstractVector, ℓ::AbstractVector; kwargs...)
     size(F,1) == size(F′,1) == size(G,1) == size(G′,1) == length(k) &&
         size(F,2) == size(F′,2) == size(G,2) == size(G′,2) == length(ℓ) ||
-        throw(DimensionError("The dimension of the output arrays do not agree"))
+        throw(DimensionMismatch("The dimension of the output arrays do not agree"))
     for (i,k) in enumerate(k)
         x = k*r
         η = -Z/k

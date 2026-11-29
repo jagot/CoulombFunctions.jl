@@ -248,4 +248,63 @@ include("reference.jl")
             end
         end
     end
+
+    @testset "Interface" begin
+        x = collect(range(0.5, 10, length=5))
+        η = -0.5
+        F, F′, G, G′ = coulombs(x, η, 0:3)
+
+        @testset "Vectors of ℓ" begin
+            # Arbitrary vectors of ℓ are accepted, as long as they are
+            # contiguous.
+            for ℓ in ([0,1,2,3], 0.0:3.0, Float64[0,1,2,3])
+                @test all(coulombs(x, η, ℓ) .≈ (F, F′, G, G′))
+            end
+            @test_throws ArgumentError coulombs(x, η, [0,2])
+            @test_throws ArgumentError coulombs(2.0, η, [3,2,1])
+            @test_throws ArgumentError coulombs(2.0, η, Int[])
+            # Non-integer ℓ
+            @test all(coulombs(2.0, -1.0, [0.5, 1.5, 2.5]) .≈ coulombs(2.0, -1.0, 0.5:2.5))
+
+            # In-place with x and η of different types
+            Fi, F′i, Gi, G′i = zeros(4), zeros(4), zeros(4), zeros(4)
+            coulombs!(Fi, F′i, Gi, G′i, 2.0, 1, 0:3)
+            @test all((Fi, F′i, Gi, G′i) .≈ coulombs(2.0, 1.0, 0:3))
+        end
+
+        @testset "coulombFs" begin
+            for ℓ in (0:3, [0,1,2,3])
+                Fs, F′s = coulombFs(x, η, ℓ)
+                @test Fs ≈ F
+                @test F′s ≈ F′
+            end
+        end
+
+        @testset "coulombs(r, Z, k, ℓ)" begin
+            r, Z = 3.0, 1.0
+            k = [0.5, 1.0, 2.0]
+            Fk, F′k, Gk, G′k = coulombs(r, Z, k, 0:2)
+            for (i,kᵢ) in enumerate(k)
+                Fi, F′i, Gi, G′i = coulombs(kᵢ*r, -Z/kᵢ, 0:2)
+                @test Fk[i,:] ≈ Fi
+                @test F′k[i,:] ≈ F′i
+                @test Gk[i,:] ≈ Gi
+                @test G′k[i,:] ≈ G′i
+            end
+        end
+
+        @testset "Dimension checks" begin
+            @test_throws DimensionMismatch coulombs!(zeros(5,3), zeros(5,4), zeros(5,4), zeros(5,4), x, η, 0:3)
+            @test_throws DimensionMismatch coulombs!(zeros(4,4), zeros(5,4), zeros(5,4), zeros(5,4), x, η, 0:3)
+            @test_throws DimensionMismatch coulombs!(zeros(2,3), zeros(3,3), zeros(3,3), zeros(3,3), 1.0, 1.0, [1.0,2.0,3.0], 0:2)
+            @test_throws DimensionMismatch bessels!(zeros(5,3), zeros(5,4), zeros(5,4), zeros(5,4), x)
+            @test_throws DimensionMismatch bessels!(zeros(4,4), zeros(5,4), zeros(5,4), zeros(5,4), x)
+        end
+
+        @testset "bessels!" begin
+            j, j′, y, y′ = zeros(5,4), zeros(5,4), zeros(5,4), zeros(5,4)
+            bessels!(j, j′, y, y′, x)
+            @test all((j, j′, y, y′) .≈ bessels(x, 4))
+        end
+    end
 end
