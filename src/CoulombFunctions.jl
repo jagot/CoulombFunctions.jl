@@ -1,7 +1,7 @@
 module CoulombFunctions
 
 using LinearAlgebra
-using Formatting
+using Format
 
 include("continued_fractions.jl")
 include("bessels.jl")
