@@ -257,14 +257,10 @@ end
 
 # * Interface
 
-"""
-    as_unit_range(ℓ)
-
-Convert the vector of angular momenta `ℓ` to a `UnitRange`, as
-required by the recurrence relations, which compute the Coulomb
-functions for consecutive `ℓ`. Throws an `ArgumentError` if `ℓ` is not
-contiguous.
-"""
+# Convert the vector of angular momenta `ℓ` to a `UnitRange`, as
+# required by the recurrence relations, which compute the Coulomb
+# functions for consecutive `ℓ`. Throws an `ArgumentError` if `ℓ` is
+# not contiguous.
 as_unit_range(ℓ::UnitRange) = ℓ
 function as_unit_range(ℓ::AbstractVector)
     isempty(ℓ) && throw(ArgumentError("ℓ must not be empty"))

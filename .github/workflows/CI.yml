@@ -53,8 +53,7 @@ jobs:
       - run: |
           julia --project=docs -e '
             using Pkg
-            Pkg.instantiate()
-            pkg"build PyPlot"'
+            Pkg.instantiate()'
         env:
           PYTHON: ""
       - uses: julia-actions/julia-docdeploy@v1
@@ -75,8 +74,7 @@ jobs:
       - run: |
           julia --project=docs -e '
             using Pkg
-            Pkg.instantiate()
-            pkg"build PyPlot"'
+            Pkg.instantiate()'
         env:
           PYTHON: ""
       - run: |
