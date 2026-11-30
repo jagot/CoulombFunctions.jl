@@ -1,16 +1,32 @@
-using PyPlot
+using PythonPlot
 using Jagot.plotting
 plot_style("ggplot")
-
-using PyCall
-Cycler = pyimport("cycler")
-plt.rc("axes", prop_cycle=plt.rcParams["axes.prop_cycle"])
 
 using CoulombFunctions
 import CoulombFunctions: bessel_fraction, coulomb_fraction1, coulomb_fraction2
 
 include(joinpath(@__DIR__, "../test/reference.jl"))
-FIGDIR = joinpath(@__DIR__, "src", "figures")
+
+function savedocfig(name,dir="figures")
+    fig = gcf()
+    filename = joinpath(@__DIR__, "src", dir, "$(name).svg")
+    savefig(filename,
+            transparent=false,
+            facecolor=fig.get_facecolor())
+    PythonPlot.close("all")
+    if isfile(filename)
+        println("Saved $(name) to $(filename)")
+    else
+        @warn "Saving $(name) to $(filename) failed"
+    end
+end
+
+function savedfigure(fun::Function, name, args...; kwargs...)
+    cfigure(name, args...; kwargs...) do
+        fun()
+    end
+    savedocfig(name)
+end
 
 function simple_example()
     nx = 1000
@@ -19,7 +35,7 @@ function simple_example()
     nℓ = 10
     j, j′, y, y′ = bessels(x, nℓ)
 
-    cfigure("simple example",figsize=(7,6)) do
+    savedfigure("simple-example",figsize=(7,6)) do
         csubplot(221,nox=true) do
             plot(x, j)
             margins(0, 0.1)
@@ -49,7 +65,6 @@ function simple_example()
             axes_labels_opposite(:y)
         end
     end
-    savefig(joinpath(FIGDIR, "simple-example.svg"))
 end
 
 function simple_coulomb_example()
@@ -60,7 +75,7 @@ function simple_coulomb_example()
     η = -1.0
     F, F′, G, G′ = coulombs(x, η, nℓ)
 
-    cfigure("simple coulomb example",figsize=(7,6)) do
+    savedfigure("simple-coulomb-example",figsize=(7,6)) do
         csubplot(221,nox=true) do
             plot(x, F)
             margins(0.05, 0.1)
@@ -90,7 +105,6 @@ function simple_coulomb_example()
             axes_labels_opposite(:y)
         end
     end
-    savefig(joinpath(FIGDIR, "simple-coulomb-example.svg"))
 end
 
 function accuracy()
@@ -124,7 +138,7 @@ function accuracy()
     yref = yref[:,sel]
     y′ref = y′ref[:,sel]
 
-    cfigure("accuracy", figsize=(9,10)) do
+    savedfigure("accuracy", figsize=(9,10)) do
         m,n = 4,3
         ks = reshape(1:m*n, n, m)'
 
@@ -198,7 +212,6 @@ function accuracy()
             axes_labels_opposite(:y)
         end
     end
-    savefig(joinpath(FIGDIR, "accuracy.svg"))
 end
 
 function continued_fractions()
@@ -231,7 +244,7 @@ function continued_fractions()
         end
     end
 
-    cfigure("continued fractions", figsize=(9,6)) do
+    savedfigure("continued-fractions", figsize=(9,6)) do
         csubplot(121) do
             loglog(x, itersc1₊)
             loglog(x, itersc2₊, "--")
@@ -256,7 +269,6 @@ function continued_fractions()
             axes_labels_opposite(:y)
         end
     end
-    savefig(joinpath(FIGDIR, "continued-fractions.svg"))
 end
 
 macro echo(expr)
@@ -265,6 +277,7 @@ macro echo(expr)
 end
 
 @info "Documentation plots"
+FIGDIR = joinpath(@__DIR__, "src", "figures")
 mkpath(FIGDIR)
 @echo simple_example()
 @echo simple_coulomb_example()

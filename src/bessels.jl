@@ -258,7 +258,7 @@ functions, storing the results in the preallocated matrices `j`, `j′`,
 function bessels!(j, j′, y, y′, x::AbstractVector; kwargs...)
     size(j,1) == size(j′,1) == size(y,1) == size(y′,1) == length(x) &&
         size(j,2) == size(j′,2) == size(y,2) == size(y′,2) ||
-        throw(DimensionError("The dimension of the output arrays do not agree"))
+        throw(DimensionMismatch("The dimension of the output arrays do not agree"))
     for (i,x) in enumerate(x)
         bessels!(view(j, i, :),
                  view(j′, i, :),
